@@ -11,8 +11,21 @@ import filter5 from "../assets/photo/트로피필터.png";
 
 import { useNavigate } from "react-router-dom";
 
-const UPLOAD_ENDPOINT = "https://tellme-api.kwidea.com/upload-photo"; 
-// 👉 백엔드에서 실제로 만든 업로드 API 경로에 맞게 수정
+// 로컬 환경 감지
+const isLocal = () => {
+  const hostname = window.location.hostname;
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname.startsWith("192.168.") ||
+    hostname.startsWith("10.0.") ||
+    import.meta.env.DEV
+  );
+};
+
+const UPLOAD_ENDPOINT = isLocal()
+  ? "http://localhost:4000/upload-photo"
+  : "https://tellme-api.kwidea.com/upload-photo"; 
 
 export default function PhotoFilter() {
   const videoRef = useRef(null);
@@ -64,48 +77,122 @@ export default function PhotoFilter() {
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const img = new Image();
-      img.src = selectedFilter;
+      img.crossOrigin = "anonymous";
+      
       img.onload = () => {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => resolve(blob), "image/png");
+        try {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error("이미지를 Blob으로 변환하는데 실패했습니다."));
+            }
+          }, "image/png");
+        } catch (err) {
+          reject(new Error("필터 이미지 합성 실패: " + err.message));
+        }
       };
+      
+      img.onerror = (err) => {
+        reject(new Error("필터 이미지 로딩 실패: " + selectedFilter));
+      };
+      
+      img.src = selectedFilter;
     });
   };
 
   // 🔥 새 방식: 이미지 Blob → 백엔드로 업로드 → URL 받아오기
   const uploadImageAndGetUrl = async (blob) => {
-    const formData = new FormData();
+    if (!blob) {
+      throw new Error("업로드할 이미지가 없습니다.");
+    }
 
-    // ⚠️ 백엔드에서 기대하는 필드 이름(예: "file" / "photo" 등)에 맞춰 수정
+    const formData = new FormData();
     formData.append("file", blob, "photo.png");
 
-    const res = await fetch(UPLOAD_ENDPOINT, {
-      method: "POST",
-      body: formData,
-    });
+    // 로컬 환경인 경우: 프로덕션 서버에 직접 업로드 (QR 코드용)
+    // 프로덕션 환경인 경우: 프로덕션 서버에 업로드
+    const uploadEndpoint = "https://tellme-api.kwidea.com/upload-photo";
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(text || "이미지 업로드 실패");
-    }
-
-    let data;
     try {
-      data = await res.json();
-    } catch {
-      throw new Error("서버 응답을 JSON으로 파싱하지 못했어요.");
-    }
+      const res = await fetch(uploadEndpoint, {
+        method: "POST",
+        body: formData,
+      });
 
-    if (!data || !data.url) {
-      throw new Error("서버 응답에 url 필드가 없습니다.");
-    }
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        const errorMsg = text || `서버 오류 (${res.status} ${res.statusText})`;
+        
+        // 네트워크 오류나 서버 연결 실패인 경우
+        if (res.status === 0 || res.status >= 500) {
+          throw new Error(
+            `서버 연결 실패: ${uploadEndpoint}\n` +
+            `프로덕션 서버가 실행 중인지 확인하세요. (${errorMsg})`
+          );
+        }
+        
+        throw new Error(errorMsg);
+      }
 
-    return data.url;
+      let data;
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`서버 응답 파싱 실패: ${text || parseErr.message}`);
+      }
+
+      if (!data || !data.url) {
+        throw new Error(
+          `서버 응답에 url 필드가 없습니다. 응답: ${JSON.stringify(data)}`
+        );
+      }
+
+      // QR 코드는 항상 프로덕션 URL 사용
+      let imageUrl = data.url;
+      
+      // 로컬 URL이 반환된 경우 프로덕션 URL로 변환
+      if (imageUrl.includes("localhost") || imageUrl.includes("127.0.0.1")) {
+        imageUrl = imageUrl.replace(
+          /http:\/\/localhost:\d+/,
+          "https://tellme-api.kwidea.com"
+        );
+        imageUrl = imageUrl.replace(
+          /http:\/\/127\.0\.0\.1:\d+/,
+          "https://tellme-api.kwidea.com"
+        );
+      }
+
+      // 프로덕션 URL인지 확인
+      if (!imageUrl.includes("tellme-api.kwidea.com")) {
+        console.warn("⚠️ 프로덕션 URL이 아닙니다:", imageUrl);
+      }
+
+      return imageUrl;
+    } catch (err) {
+      // 네트워크 에러 (서버 연결 불가)
+      if (err.name === "TypeError" || err.message.includes("fetch")) {
+        throw new Error(
+          `서버 연결 실패: ${uploadEndpoint}\n` +
+          `프로덕션 서버(https://tellme-api.kwidea.com)에 연결할 수 없습니다.`
+        );
+      }
+      throw err;
+    }
   };
 
   const handleCapture = async () => {
+    // 로컬 환경이 아니면 QR 기능 비활성화
+    if (!isLocal()) {
+      alert("QR 코드 기능은 로컬 환경에서만 사용 가능합니다.");
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
 

@@ -30,7 +30,7 @@ public class TemiInterface {
         }
     }
 
-    @JavascriptInterface
+    @JavascriptInterface                                                                        
     public void speak(String content) {
         Log.d("TemiInterface", "temi speak with:" + content);
 

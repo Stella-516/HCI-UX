@@ -4,10 +4,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import "../styles/subquizs.css";
 import temiSpinner from "../assets/스피너/테미_스피너.png";
 
-// 🔥 오답 영상 Supabase Storage URL
+import danceWrongVideo from "../assets/퀴즈영상/테미_춤_오답.mp4";
+import voiceWrongVideo from "../assets/퀴즈영상/테미_목소리_오답.mp4";
+
+// 🔥 오답 영상 로컬 파일 매핑
 const WRONG_VIDEO_MAP = {
-  "1": "https://fxymkjkckqsgxdzbhcxl.supabase.co/storage/v1/object/public/videos/dance_wrong.mp4",
-  "2": "https://fxymkjkckqsgxdzbhcxl.supabase.co/storage/v1/object/public/videos/voice_wrong.mp4",
+  "1": danceWrongVideo,
+  "2": voiceWrongVideo,
 };
 
 export default function QuizWrong() {
@@ -33,7 +36,7 @@ export default function QuizWrong() {
   // 비디오 로드 타임아웃 (10초)
   useEffect(() => {
     if (!hasVideo || !showVideo) return;
-    
+
     const timeout = setTimeout(() => {
       if (!videoLoaded && !videoError) {
         console.warn("비디오 로드 타임아웃");

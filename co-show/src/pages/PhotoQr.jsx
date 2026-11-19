@@ -6,11 +6,30 @@ import QRCode from "react-qr-code";
 import finishBtn from "../assets/photo/finishbutton.svg";
 import rephoto from "../assets/photo/retry.svg";
 
+// 로컬 환경 감지
+const isLocal = () => {
+  const hostname = window.location.hostname;
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname.startsWith("192.168.") ||
+    hostname.startsWith("10.0.") ||
+    import.meta.env.DEV
+  );
+};
+
 export default function PhotoQr() {
   const navigate = useNavigate();
   const [photoUrl, setPhotoUrl] = useState(null);
 
   useEffect(() => {
+    // 로컬 환경이 아니면 접근 차단
+    if (!isLocal()) {
+      alert("QR 코드 기능은 로컬 환경에서만 사용 가능합니다.");
+      navigate("/");
+      return;
+    }
+
     const saved = localStorage.getItem("photoUrl");
 
     if (!saved) {

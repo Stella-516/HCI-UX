@@ -3,8 +3,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/subquizs.css";
 import temiSpinner from "../assets/스피너/테미_스피너.png";
 
-// 길 안내 영상 URL
-const GUIDE_VIDEO_URL = "https://fxymkjkckqsgxdzbhcxl.supabase.co/storage/v1/object/public/videos/follow.mov";
+// 길 안내 영상 import
+import guideVideo from "../assets/테미길안내/copy_A2DA369C-39FA-496E-8D79-6AFD73A75BD6.mov";
+const GUIDE_VIDEO_URL = guideVideo;
 
 // 배경 이미지 import
 import temiGuideBg from "../assets/테미길안내/테미길안내중.png";
@@ -35,7 +36,7 @@ export default function TemiGuide() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const targetLocation = location.state?.targetLocation; 
+  const targetLocation = location.state?.targetLocation;
   const qrImage = QR_MAP[targetLocation];
 
   const [statusText, setStatusText] = useState("안내를 준비하고 있습니다...");
@@ -47,7 +48,7 @@ export default function TemiGuide() {
   // 비디오 로드 타임아웃 (10초)
   useEffect(() => {
     if (!showVideo) return;
-    
+
     const timeout = setTimeout(() => {
       if (!videoLoaded && !videoError) {
         console.warn("비디오 로드 타임아웃");
@@ -70,13 +71,13 @@ export default function TemiGuide() {
       setStatusText(`'${targetLocation}'(으)로 이동합니다!`);
 
       try {
-        
-        
+
+
         // 항상 콘솔에 이동 정보 출력
         console.log(`📍 로봇 이동 명령:`);
         console.log(`   - 화면 표시: ${targetLocation}`);
         console.log(`   - 실제 이동: ${targetLocation}`);
-        
+
         // window.temi.goTo 함수 사용
         if (window.temi && typeof window.temi.goTo === 'function') {
           window.temi.goTo(targetLocation);
@@ -233,10 +234,10 @@ export default function TemiGuide() {
       {/* 영상이 끝나거나 닫힌 후 기본 화면 표시 */}
       {!showVideo && (
         <>
-          <div style={{ 
-            position:"absolute",
-            width:"1465px",
-            top:"130px", left:"47px",
+          <div style={{
+            position: "absolute",
+            width: "1465px",
+            top: "130px", left: "47px",
             padding: "40px 60px",
             borderRadius: "20px",
             textAlign: "center"
@@ -249,7 +250,7 @@ export default function TemiGuide() {
               </p>
             )}
 
-            <button 
+            <button
               onClick={() => navigate(-1)}
               style={{
                 marginTop: "20px",

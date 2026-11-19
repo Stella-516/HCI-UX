@@ -42,10 +42,11 @@ app.post("/upload-photo", upload.single("file"), (req, res) => {
     return res.status(400).json({ error: "No file uploaded" });
   }
 
-  // 실제 배포 환경 기준 URL 만들기
-  // 환경 변수에서 도메인 가져오기 (없으면 기본값 사용)
+  // QR 코드는 폰으로 찍기 때문에 항상 프로덕션 URL 사용
+  // 환경 변수가 설정되어 있으면 사용, 없으면 프로덕션 URL 기본값
   const baseUrl = process.env.API_BASE_URL || "https://tellme-api.kwidea.com";
   const fileUrl = `${baseUrl}/uploads/${req.file.filename}`;
+  console.log(`[upload-photo] File uploaded: ${req.file.filename}, URL: ${fileUrl}`);
   return res.json({ url: fileUrl });
 });
 

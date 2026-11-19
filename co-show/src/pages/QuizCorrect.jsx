@@ -5,10 +5,13 @@ import "../styles/subquizs.css";
 
 import temiSpinner from "../assets/스피너/테미_스피너.png";
 
-// 🔥 정답 영상 Supabase Storage URL
+import danceCorrectVideo from "../assets/퀴즈영상/테미_춤_정답.mp4";
+import voiceCorrectVideo from "../assets/퀴즈영상/테미_목소리_정답.mp4";
+
+// 🔥 정답 영상 로컬 파일 매핑
 const CORRECT_VIDEO_MAP = {
-  "1": "https://fxymkjkckqsgxdzbhcxl.supabase.co/storage/v1/object/public/videos/dance_correct.mp4",
-  "2": "https://fxymkjkckqsgxdzbhcxl.supabase.co/storage/v1/object/public/videos/voice_correct.mp4",
+  "1": danceCorrectVideo,
+  "2": voiceCorrectVideo,
 };
 
 export default function QuizCorrect() {
@@ -34,7 +37,7 @@ export default function QuizCorrect() {
   // 비디오 로드 타임아웃 (10초)
   useEffect(() => {
     if (!hasVideo || !showVideo) return;
-    
+
     const timeout = setTimeout(() => {
       if (!videoLoaded && !videoError) {
         console.warn("비디오 로드 타임아웃");
@@ -184,7 +187,7 @@ export default function QuizCorrect() {
               transition: "opacity 0.4s ease",
             }}
           />
-          
+
           {/* 비디오 에러 표시 */}
           {videoError && (
             <div
